@@ -812,6 +812,14 @@ const act = {
     sheet = { type: 'pay', kind: 'event', id, method: S.method }; render();
   },
   premium() { sheet = { type: 'pay', kind: 'premium', method: S.method }; render(); },
+  join(id) {
+    S.joined[id] = !S.joined[id]; save(); render();
+    if (S.joined[id]) { const c = CLUBS.find((x) => x.id === id); toast('¡Te uniste a ' + c.name + '!', 'Conoce lectores con tus mismos gustos', '#lectores'); }
+  },
+  connect(id) {
+    S.sent[id] = !S.sent[id]; save(); render();
+    if (S.sent[id]) { const p = PEOPLE.find((x) => x.id === id); toast('Solicitud enviada a ' + p.name.split(' ')[0], 'Te avisamos cuando acepte', '#perfil'); }
+  },
   pay() {
     const s = sheet;
     if (!s || s.type !== 'pay' || s.processing) return;
