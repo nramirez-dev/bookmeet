@@ -221,6 +221,23 @@ nav.tabs{flex:none;display:flex;justify-content:space-around;align-items:center;
 .still,.still .sheet{animation:none!important}
 .pmrow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid #eef2ef;width:100%;text-align:left;min-height:60px}
 .pmrow:last-child{border-bottom:0}
+.pmrow .use{flex:1;display:flex;align-items:center;gap:12px;text-align:left;min-height:44px}
+.pmrow .rm{flex:none;min-width:44px;min-height:44px;border-radius:12px;color:var(--mut);display:flex;align-items:center;justify-content:center}
+.pmrow .rm:hover{color:#9c1f5b;background:#fde4f0}
+.cc{align-self:stretch;height:196px;flex:none;border-radius:20px;background:var(--g);color:#fff;padding:18px 20px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;box-shadow:0 12px 24px rgba(20,112,79,.3)}
+.cc::before{content:"";position:absolute;right:-40px;top:-50px;width:170px;height:170px;border-radius:99px;background:var(--g2)}
+.cc::after{content:"";position:absolute;left:-30px;bottom:-60px;width:140px;height:140px;border-radius:99px;background:rgba(255,239,90,.18)}
+.cc>*{position:relative;z-index:1}
+.chip-ic{width:42px;height:30px;border-radius:7px;background:var(--ban)}
+.cc-brand{font:800 18px 'Bricolage Grotesque',sans-serif;letter-spacing:1px}
+.cc-num{font:600 21px/1 'DM Sans',monospace;letter-spacing:2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cc small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#cfe3d8}
+.cc .between div{font-weight:700;font-size:14px}
+.cform{align-self:stretch;display:flex;flex-direction:column;gap:12px;text-align:left}
+.err{align-self:stretch;padding:12px 14px;border-radius:14px;background:#fde4f0;color:#7a1747;font-size:14px;font-weight:700;text-align:left}
+.xfer{align-self:stretch;display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:16px;background:#d9f3f6;color:#06303a;font-size:14px;text-align:left}
+.xfer .r{display:flex;justify-content:space-between;gap:10px}.xfer .r span:last-child{font-weight:700;text-align:right}
+.codebig{font:800 30px 'Bricolage Grotesque',sans-serif;letter-spacing:2px;color:var(--g);text-align:center}
 @keyframes up{from{transform:translateY(100%)}to{transform:none}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes popin{from{transform:scale(.4)}to{transform:scale(1)}}
@@ -282,7 +299,8 @@ const P = {
   adduser:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M19 8v6M16 11h6"/>',
   heart:'<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
   ticket:'<path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 5v12"/>',
-  pencil:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'
+  pencil:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  x:'<path d="M6 6l12 12M18 6 6 18"/>'
 };
 const ic = (n, s = 20, w = 2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 const flame = (s) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="#ffa934" stroke="#1b2620" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5c1 3.6 5.5 5.6 5.5 10.5a5.5 5.5 0 0 1-11 0c0-2.2 1.1-3.8 2.2-4.9 0 2.2 1.1 3.3 2.2 3.3 0-3.3-1.1-5.5 1.1-8.9z"/></svg>`;
@@ -329,15 +347,30 @@ const DISC = 0.2; // descuento Premium en eventos (ajustable)
 
 /* ---------- estado ---------- */
 const KEY = 'bookmeet-demo-v1';
-const fresh = () => ({ name: '', genres: [], onboarded: false, enrolled: {}, joined: {}, sent: {}, fav: {}, premium: false, zone: 'todas', q: '', method: 'card', payments: [] });
-/* métodos de pago simulados: la app no pide ni guarda datos reales de tarjeta */
-const PM = {
-  card: { label: 'Visa •••• 4242', desc: 'Tarjeta de débito o crédito', premiumDesc: 'Se cobra sola cada mes', short: 'Visa •••• 4242' },
-  transfer: { label: 'Transferencia bancaria', desc: 'Te enviamos los datos por correo · confirmamos en 24 h', premiumDesc: 'Transfieres cada mes y subes el comprobante', short: 'Transferencia' },
+const fresh = () => ({ name: '', genres: [], onboarded: false, enrolled: {}, joined: {}, sent: {}, fav: {}, premium: false, zone: 'todas', q: '', method: 'card:c1', payments: [], proofs: {},
+  cards: [{ id: 'c1', brand: 'visa', last4: '4242', exp: '12/28', name: '', test: true }] });
+/* pagos simulados: no se envía nada a ningún lado. De una tarjeta solo se guardan la marca,
+   los últimos 4 dígitos y el vencimiento; el número completo y el CVV nunca se guardan. */
+const BRAND = {
+  visa: { label: 'Visa', bg: '#1a1f71', fg: '#fff', txt: 'VISA' },
+  mc: { label: 'Mastercard', bg: '#1b2620', fg: '#ffa934', txt: 'MC' },
+  amex: { label: 'American Express', bg: '#00a0b5', fg: '#1b2620', txt: 'AMEX' },
+  card: { label: 'Tarjeta', bg: '#14704f', fg: '#fff', txt: '' }
+};
+const brandOf = (n) => /^4/.test(n) ? 'visa' : /^(5[1-5]|2(2[2-9]|[3-6]\d|7[01]|720))/.test(n) ? 'mc' : /^3[47]/.test(n) ? 'amex' : 'card';
+const luhn = (n) => { let s = 0, alt = false; for (let i = n.length - 1; i >= 0; i--) { let d = +n[i]; if (alt) { d *= 2; if (d > 9) d -= 9; } s += d; alt = !alt; } return n.length >= 13 && s % 10 === 0; };
+const fmtNum = (n) => { const g = brandOf(n) === 'amex' ? [4, 6, 5] : [4, 4, 4, 4]; const out = []; let i = 0; for (const k of g) { if (i >= n.length) break; out.push(n.slice(i, i + k)); i += k; } return out.join(' '); };
+const TEST_OK = '4242424242424242', TEST_NO = '4000000000000002';
+const OTHER = {
+  transfer: { label: 'Transferencia bancaria', desc: 'Pagas desde tu banco y subes el comprobante', premiumDesc: 'Transfieres cada mes y subes el comprobante', short: 'Transferencia' },
   cash: { label: 'Efectivo en el lugar', desc: 'Reservas ahora y pagas al llegar', short: 'Efectivo' }
 };
-const pmIcon = (m) => m === 'card'
-  ? `<span class="pmi" style="background:var(--g);color:#fff" aria-hidden="true">VISA</span>`
+const cardOf = (m) => (m && m.startsWith('card:') ? S.cards.find((c) => 'card:' + c.id === m) : null);
+const pmShort = (m) => { const c = cardOf(m); return c ? `${BRAND[c.brand].label} •••• ${c.last4}` : m === 'free' ? 'Entrada libre' : OTHER[m] ? OTHER[m].short : 'Tarjeta'; };
+const brandBadge = (b) => `<span class="pmi" style="background:${BRAND[b].bg};color:${BRAND[b].fg}" aria-hidden="true">${BRAND[b].txt}</span>`;
+const payOpts = (isEvent) => [...S.cards.map((c) => 'card:' + c.id), 'transfer', ...(isEvent ? ['cash'] : [])];
+const pmIcon = (m) => cardOf(m)
+  ? brandBadge(cardOf(m).brand)
   : m === 'transfer'
     ? `<span class="pmi" style="background:#d9f3f6;color:#005f6b" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3 3 8h18z"/></svg></span>`
     : `<span class="pmi" style="background:#eef6e3;color:#3d5f12" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span>`;
@@ -345,6 +378,7 @@ const lockIc = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stro
 const today = () => { try { return new Date().toLocaleDateString('es-DO', { day: 'numeric', month: 'short' }); } catch (e) { return 'hoy'; } };
 let S = fresh();
 try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(fresh(), JSON.parse(raw), { q: '' }); } catch (e) {}
+if (S.method === 'card') S.method = S.cards[0] ? 'card:' + S.cards[0].id : 'transfer';
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 let sheet = null;
 let lastRoute = '';
@@ -588,10 +622,15 @@ function perfil() {
           : `<button class="btn ban" data-act="premium">Hazte Premium</button>`}
       </div></div>
     <div style="display:flex;flex-direction:column;gap:12px"><div class="between"><h2 class="h2">Métodos de pago</h2><button class="row sm" style="gap:4px;font-weight:700;min-height:44px;color:var(--g)" data-act="addcard">${ic('plus', 16, 2.4)} Agregar tarjeta</button></div>
-      <div class="diary">${['card', 'transfer', 'cash'].map((k) => `<button class="pmrow" data-act="setpm" data-id="${k}" aria-pressed="${S.method === k}">${pmIcon(k)}<span style="flex:1"><b style="display:block;font-size:15px">${PM[k].label}</b><span class="muted sm">${k === 'cash' ? 'Solo para encuentros y eventos' : PM[k].desc}</span></span>${S.method === k ? '<span class="tag t-green">Predeterminado</span>' : ''}</button>`).join('')}</div>
-      <span class="muted sm">Toca un método para usarlo por defecto. La tarjeta es de prueba: la demo no guarda datos reales.</span></div>
+      <div class="diary">${[...S.cards.map((c) => 'card:' + c.id), 'transfer', 'cash'].map((k) => {
+        const c = cardOf(k);
+        const title = c ? `${BRAND[c.brand].label} •••• ${esc(c.last4)}` : OTHER[k].label;
+        const desc = c ? `Vence ${esc(c.exp)}${c.test ? ' · de prueba' : ''}` : k === 'cash' ? 'Solo para encuentros y eventos' : OTHER[k].desc;
+        return `<div class="pmrow"><button class="use" data-act="setpm" data-id="${k}" aria-pressed="${S.method === k}">${pmIcon(k)}<span style="flex:1;display:flex;flex-direction:column;gap:3px"><b style="font-size:15px">${title}</b><span class="muted sm">${desc}</span>${S.method === k ? '<span class="tag t-green" style="align-self:flex-start">Predeterminado</span>' : ''}</span></button>${c ? `<button class="rm" data-act="rmcard" data-id="${c.id}" aria-label="Quitar ${title}">${ic('x', 18, 2.4)}</button>` : ''}</div>`;
+      }).join('')}</div>
+      <span class="muted sm">Toca un método para usarlo por defecto. Es una demo: no se envían ni se guardan números de tarjeta reales.</span></div>
     ${S.payments.length ? `<div style="display:flex;flex-direction:column;gap:12px"><h2 class="h2">Pagos recientes</h2>
-      <div class="diary">${S.payments.slice(0, 5).map((p) => `<div class="drow"><div style="flex:1"><b style="font-size:15px">${esc(p.what)}</b><div class="muted sm">${esc(p.when)} · ${p.method === 'free' ? 'Entrada libre' : PM[p.method].short}${p.method === 'transfer' ? ' · pendiente' : p.method === 'cash' ? ' · se paga en el lugar' : ''}</div></div><span class="price">${money(p.amount)}</span></div>`).join('')}</div></div>` : ''}
+      <div class="diary">${S.payments.slice(0, 5).map((p) => `<div class="drow"><div style="flex:1"><b style="font-size:15px">${esc(p.what)}</b><div class="muted sm">${esc(p.when)} · ${esc(p.label || pmShort(p.method))}${p.auth ? ' · Aut. ' + esc(p.auth) : ''}</div><span class="sm" style="font-weight:700;color:${/Aprobado|libre/.test(p.status || '') ? '#3d5f12' : '#8a4b00'}">${esc(p.status || '')}</span></div><span class="price">${money(p.amount)}</span></div>`).join('')}</div></div>` : ''}
     <button class="reset" data-act="askreset">Reiniciar demo</button>
   </main>`;
 }
@@ -603,18 +642,31 @@ function tabs(r) {
 }
 
 /* ---------- capas: hojas, avisos, confeti ---------- */
+function xferBox(amount, ref) {
+  const sent = !!S.proofs[ref];
+  return `<div class="xfer"><b style="font-size:15px">Datos para transferir</b>
+    <div class="r"><span>Beneficiario</span><span>BookMeet SRL</span></div>
+    <div class="r"><span>Cuenta corriente</span><span>000-000000-0 (demo)</span></div>
+    <div class="r"><span>Monto</span><span>${money(amount)}</span></div>
+    <div class="r"><span>Referencia</span><span>${ref}</span></div>
+    ${sent ? `<span class="row" style="gap:6px;font-weight:700;color:#2f4a0e">${ic('check', 16, 3)} Comprobante enviado · lo revisamos en menos de 24 h</span>`
+      : `<label class="btn ghost sm" style="cursor:pointer;margin-top:4px">${ic('plus', 16, 2.6)} Subir comprobante<input type="file" class="sr" id="proof" data-ref="${ref}" accept="image/*,application/pdf"></label>`}
+  </div>`;
+}
 function sheetHTML() {
   if (!sheet) return '';
   let body = '';
   if (sheet.type === 'pay') {
     const e = sheet.kind === 'event' ? evById(sheet.id) : null;
-    const opts = e ? ['card', 'transfer', 'cash'] : ['card', 'transfer'];
-    const m = opts.includes(sheet.method) ? sheet.method : 'card';
+    const opts = payOpts(!!e);
+    const m = opts.includes(sheet.method) ? sheet.method : opts[0];
+    sheet.method = m;
+    const c = cardOf(m);
     const total = e ? cost(e) : 250;
     const disc = e && S.premium ? e.price - cost(e) : 0;
     const label = sheet.processing
-      ? `<span class="spin" aria-hidden="true"></span> ${m === 'card' ? 'Procesando pago…' : 'Confirmando…'}`
-      : m === 'card' ? `${lockIc} Pagar ${money(total)}${e ? '' : '/mes'}`
+      ? `<span class="spin" aria-hidden="true"></span> ${esc(sheet.step || 'Procesando…')}`
+      : c ? `${lockIc} Pagar ${money(total)}${e ? '' : '/mes'}`
         : m === 'transfer' ? (e ? 'Reservar y pagar por transferencia' : 'Activar y pagar por transferencia')
           : 'Reservar · pago en el lugar';
     body = `<h2 id="sh-t" style="margin-top:4px">${e ? 'Confirma tu inscripción' : 'Hazte Premium'}</h2>
@@ -626,29 +678,65 @@ function sheetHTML() {
           <div class="muted">Se renueva el día ${new Date().getDate()} de cada mes. Cancela cuando quieras.</div>`}
         <div class="r t"><span>${e ? 'Total' : 'Total hoy'}</span><span style="color:var(--g)">${money(total)}</span></div>
       </div>
+      ${sheet.error ? `<div class="err" role="alert">${esc(sheet.error)}</div>` : ''}
       <fieldset class="paylist"><legend>Método de pago</legend>
-        ${opts.map((k) => `<label class="pm"><input type="radio" name="paym" value="${k}" ${k === m ? 'checked' : ''} ${sheet.processing ? 'disabled' : ''}>${pmIcon(k)}<span style="flex:1"><b>${PM[k].label}</b><span class="d">${!e && PM[k].premiumDesc ? PM[k].premiumDesc : PM[k].desc}</span></span></label>`).join('')}
+        ${opts.map((k) => {
+          const cc = cardOf(k);
+          const title = cc ? `${BRAND[cc.brand].label} •••• ${esc(cc.last4)}` : OTHER[k].label;
+          const desc = cc ? `Vence ${esc(cc.exp)}${cc.test ? ' · de prueba' : ''}${!e ? ' · se cobra sola cada mes' : ''}` : (!e && OTHER[k].premiumDesc ? OTHER[k].premiumDesc : OTHER[k].desc);
+          return `<label class="pm"><input type="radio" name="paym" value="${k}" ${k === m ? 'checked' : ''} ${sheet.processing ? 'disabled' : ''}>${pmIcon(k)}<span style="flex:1"><b>${title}</b><span class="d">${desc}</span></span></label>`;
+        }).join('')}
+        <button class="pm" type="button" data-act="newcard" style="border-style:dashed" ${sheet.processing ? 'disabled' : ''}><span style="width:22px;flex:none"></span><span class="pmi" style="background:var(--gt);color:var(--g)" aria-hidden="true">${ic('plus', 18, 2.6)}</span><span style="flex:1"><b>Agregar tarjeta</b><span class="d">Débito o crédito: Visa, Mastercard o American Express</span></span></button>
       </fieldset>
       <button class="btn" data-act="pay" ${sheet.processing ? 'disabled style="background:var(--g);color:#fff"' : ''}>${label}</button>
       <button class="btn light" data-act="close" ${sheet.processing ? 'disabled style="background:transparent"' : ''}>Cancelar</button>
-      <p class="secure">${lockIc} Pago seguro · Prototipo: no se realiza ningún cobro</p>`;
+      <p class="secure">${lockIc} Pago seguro · Demo: no se realiza ningún cobro</p>`;
+  } else if (sheet.type === 'card') {
+    const f = sheet.f || (sheet.f = { num: '', name: '', exp: '', cvv: '' });
+    const b = brandOf(f.num);
+    body = `<h2 id="sh-t" style="margin-top:4px">Agregar tarjeta</h2>
+      <div class="cc" aria-hidden="true">
+        <div class="between"><span class="chip-ic"></span><span class="cc-brand" id="cc-brand">${BRAND[b].txt}</span></div>
+        <div class="cc-num" id="cc-num">${esc(fmtNum(f.num)) || '•••• •••• •••• ••••'}</div>
+        <div class="between"><div><small>Titular</small><div id="cc-name">${esc(f.name.toUpperCase()) || 'NOMBRE APELLIDO'}</div></div><div style="text-align:right"><small>Vence</small><div id="cc-exp">${esc(f.exp) || 'MM/AA'}</div></div></div>
+      </div>
+      <form id="cardform" class="cform" novalidate>
+        <label class="field">Número de tarjeta<input id="f-num" inputmode="numeric" autocomplete="off" placeholder="1234 1234 1234 1234" value="${esc(fmtNum(f.num))}"></label>
+        <label class="field">Nombre en la tarjeta<input id="f-name" autocomplete="off" autocapitalize="characters" placeholder="Como aparece en la tarjeta" value="${esc(f.name)}"></label>
+        <div class="row" style="gap:10px;align-items:flex-start">
+          <label class="field" style="flex:1">Vencimiento<input id="f-exp" inputmode="numeric" autocomplete="off" placeholder="MM/AA" value="${esc(f.exp)}"></label>
+          <label class="field" style="flex:1">CVV<input id="f-cvv" inputmode="numeric" autocomplete="off" placeholder="${b === 'amex' ? '1234' : '123'}" value="${esc(f.cvv)}"></label>
+        </div>
+        ${sheet.err ? `<div class="err" role="alert">${esc(sheet.err)}</div>` : ''}
+        <button class="btn" type="submit">${lockIc} Guardar tarjeta</button>
+      </form>
+      <button class="btn ghost sm" data-act="testcard">Usar tarjeta de prueba</button>
+      <button class="btn light" data-act="cardback">${sheet.back ? 'Volver al pago' : 'Cancelar'}</button>
+      <p class="secure">${lockIc} Demo: el número no se envía a ningún lado; solo se guardan los últimos 4 dígitos.</p>
+      <p class="sm muted">Para probar: 4242 4242 4242 4242 se aprueba · 4000 0000 0000 0002 la rechaza el banco.</p>`;
   } else if (sheet.type === 'ok') {
     const e = evById(sheet.id);
     const m = sheet.method || S.enrolled[e.id];
-    const code = `BM-${e.day}${e.mon}-${initials().replace('Ú', 'U')}`;
-    const how = m === 'card' ? `Pagado con ${PM.card.short}` : m === 'transfer' ? 'Pago pendiente · transferencia' : m === 'cash' ? 'Pagas al llegar · efectivo' : 'Entrada libre';
-    const extra = m === 'transfer' ? ' Te enviamos los datos para la transferencia; tu cupo queda reservado 24 horas.' : m === 'cash' ? ` Lleva ${money(cost(e))} en efectivo para pagar en la entrada.` : '';
+    const c = cardOf(m);
+    const ref = sheet.ref || `BM-${e.day}${e.mon}-${initials().replace('Ú', 'U')}`;
+    const how = c ? `Pagado con ${pmShort(m)}${sheet.auth ? ' · Aut. ' + sheet.auth : ''}` : m === 'transfer' ? (S.proofs[ref] ? 'Comprobante en revisión' : 'Pago pendiente · transferencia') : m === 'cash' ? 'Pagas al llegar · efectivo' : 'Entrada libre';
+    const extra = c ? ' Te enviamos el recibo a tu correo.' : m === 'transfer' ? ' Tu cupo queda reservado 24 horas mientras confirmamos la transferencia.' : m === 'cash' ? '' : ' Te enviamos los detalles a tu correo.';
     body = `<div class="okc">${ic('check', 44, 2.6)}</div>
-      <h2 id="sh-t">¡Listo, estás inscrito!</h2>
-      <p>Te esperamos el ${e.date.toLowerCase()} a las ${e.time.split(' a ')[0]} en ${e.place}, ${e.area.split(',')[0]}.${extra || ' Te enviamos los detalles a tu correo.'}</p>
-      <div class="ticket"><div><span class="muted sm">Tu entrada · ${code}</span><div style="font-weight:700">${e.title.split(':')[0]} · 1 persona</div><span class="sm" style="color:${m === 'card' || m === 'free' ? '#3d5f12' : '#8a4b00'};font-weight:700">${how}</span></div><span class="price">${money(cost(e))}</span></div>
+      <h2 id="sh-t">${m === 'transfer' ? '¡Cupo reservado!' : '¡Listo, estás inscrito!'}</h2>
+      <p>Te esperamos el ${e.date.toLowerCase()} a las ${e.time.split(' a ')[0]} en ${e.place}, ${e.area.split(',')[0]}.${extra}</p>
+      <div class="ticket"><div><span class="muted sm">Tu entrada · ${ref}</span><div style="font-weight:700">${e.title.split(':')[0]} · 1 persona</div><span class="sm" style="color:${c || m === 'free' ? '#3d5f12' : '#8a4b00'};font-weight:700">${how}</span></div><span class="price">${money(cost(e))}</span></div>
+      ${m === 'transfer' ? xferBox(cost(e), ref) : ''}
+      ${m === 'cash' ? `<div class="xfer" style="background:#eef6e3;color:#2f4a0e;text-align:center;align-items:center"><span>Muestra este código en la entrada y paga</span><div class="codebig">${ref}</div><b>${money(cost(e))} en efectivo</b></div>` : ''}
       <a class="btn" href="#clubes" data-act="closego">Explorar clubes de lectura</a>
       <button class="btn light" data-act="close">Seguir explorando</button>`;
   } else if (sheet.type === 'welcome') {
+    const c = cardOf(sheet.method);
     body = `<div class="okc" style="background:var(--ban);box-shadow:0 0 0 10px #fff9c4">${crown(44)}</div>
       <h2 id="sh-t">¡Bienvenid@ a Premium!</h2>
       <p>Ya tienes ${Math.round(DISC * 100)}% de descuento en los eventos y se desbloqueó el Círculo de Autoras Dominicanas.</p>
-      <p class="sm">${sheet.method === 'transfer' ? 'Te enviamos por correo los datos para la transferencia de cada mes.' : `Se cobrarán RD$250 a tu ${PM.card.short} cada mes.`}</p>
+      ${c ? `<div class="ticket"><div><span class="muted sm">Recibo · ${sheet.ref}</span><div style="font-weight:700">BookMeet Premium · mensual</div><span class="sm" style="color:#3d5f12;font-weight:700">Pagado con ${pmShort(sheet.method)} · Aut. ${sheet.auth}</span></div><span class="price">RD$250</span></div>
+        <p class="sm">Se renueva sola el día ${new Date().getDate()} de cada mes. Te enviamos el recibo a tu correo.</p>`
+        : xferBox(250, sheet.ref)}
       <a class="btn" href="#inicio" data-act="closego">Ver la agenda con descuento</a>
       <button class="btn light" data-act="close">Cerrar</button>`;
   } else if (sheet.type === 'reset') {
@@ -720,42 +808,59 @@ const act = {
   fav(id) { S.fav[id] = !S.fav[id]; save(); render(); if (S.fav[id]) toast('Guardado en favoritos', 'Te avisamos si quedan pocos cupos.'); },
   enroll(id) {
     const e = evById(id);
-    if (e.price === 0) { S.enrolled[id] = 'free'; S.payments.unshift({ what: e.title, amount: 0, method: 'free', when: today() }); save(); sheet = { type: 'ok', id, method: 'free' }; render(); confetti(); return; }
+    if (e.price === 0) { S.enrolled[id] = 'free'; S.payments.unshift({ what: e.title, amount: 0, method: 'free', label: 'Entrada libre', status: 'Entrada libre', when: today() }); save(); sheet = { type: 'ok', id, method: 'free' }; render(); confetti(); return; }
     sheet = { type: 'pay', kind: 'event', id, method: S.method }; render();
   },
+  premium() { sheet = { type: 'pay', kind: 'premium', method: S.method }; render(); },
   pay() {
     const s = sheet;
-    if (!s || s.processing) return;
-    const opts = s.kind === 'event' ? ['card', 'transfer', 'cash'] : ['card', 'transfer'];
-    s.method = opts.includes(s.method) ? s.method : 'card';
-    s.processing = true; s.still = true; renderLayer();
-    setTimeout(() => {
+    if (!s || s.type !== 'pay' || s.processing) return;
+    const opts = payOpts(s.kind === 'event');
+    s.method = opts.includes(s.method) ? s.method : opts[0];
+    s.error = null;
+    const c = cardOf(s.method);
+    const steps = c ? ['Verificando tarjeta…', 'Conectando con tu banco…', 'Autorizando pago…'] : ['Reservando tu cupo…'];
+    s.processing = true; s.still = true; s.step = steps[0]; renderLayer();
+    let i = 0;
+    const next = () => {
+      i++;
+      if (i < steps.length) { s.step = steps[i]; if (sheet === s) renderLayer(); setTimeout(next, 750); return; }
+      if (c && c.decline) {
+        s.processing = false;
+        s.error = 'Tu banco rechazó el pago (fondos insuficientes). Prueba con otra tarjeta u otro método de pago.';
+        if (sheet === s) renderLayer();
+        return;
+      }
       const m = s.method;
+      const auth = c ? String(Math.floor(100000 + Math.random() * 900000)) : null;
       S.method = m;
       if (s.kind === 'event') {
         const e = evById(s.id);
+        const ref = `BM-${e.day}${e.mon}-${initials().replace('Ú', 'U')}`;
         S.enrolled[s.id] = m;
-        S.payments.unshift({ what: e.title.split(':')[0], amount: cost(e), method: m, when: today() });
-        sheet = { type: 'ok', id: s.id, method: m };
+        S.payments.unshift({ what: e.title.split(':')[0], amount: cost(e), method: m, label: pmShort(m), auth, ref, when: today(), status: c ? 'Aprobado' : m === 'transfer' ? 'Pendiente de transferencia' : 'Se paga en el lugar' });
+        sheet = { type: 'ok', id: s.id, method: m, auth, ref };
       } else {
+        const ref = `BM-PREM-${initials().replace('Ú', 'U')}`;
         S.premium = true;
-        S.payments.unshift({ what: 'BookMeet Premium · mensual', amount: 250, method: m, when: today() });
-        sheet = { type: 'welcome', method: m };
+        S.payments.unshift({ what: 'BookMeet Premium · mensual', amount: 250, method: m, label: pmShort(m), auth, ref, when: today(), status: c ? 'Aprobado' : 'Pendiente de transferencia' });
+        sheet = { type: 'welcome', method: m, auth, ref };
       }
       save(); render(); confetti();
-    }, 1400);
+    };
+    setTimeout(next, 800);
   },
-  setpm(id) { S.method = id; save(); render(); toast('Método predeterminado actualizado', PM[id].label); },
-  addcard() { toast('En la demo usamos una tarjeta de prueba', 'En la app real se agregaría con la pasarela de pago'); },
-  join(id) {
-    S.joined[id] = !S.joined[id]; save(); render();
-    if (S.joined[id]) { const c = CLUBS.find((x) => x.id === id); toast('¡Te uniste a ' + c.name + '!', 'Conoce lectores con tus mismos gustos', '#lectores'); }
+  newcard() { const back = sheet && sheet.type === 'pay' ? Object.assign({}, sheet, { still: false, error: null }) : null; sheet = { type: 'card', back }; render(); setTimeout(() => { const n = document.getElementById('f-num'); if (n) n.focus(); }, 350); },
+  addcard() { act.newcard(); },
+  testcard() { if (!sheet || sheet.type !== 'card') return; sheet.f = { num: TEST_OK, name: ((S.name || '').trim() || 'Ana María Féliz').toUpperCase(), exp: '12/28', cvv: '123' }; sheet.err = null; sheet.still = true; renderLayer(); },
+  cardback() { sheet = sheet && sheet.back ? sheet.back : null; render(); },
+  rmcard(id) {
+    const c = S.cards.find((x) => x.id === id); if (!c) return;
+    S.cards = S.cards.filter((x) => x.id !== id);
+    if (S.method === 'card:' + id) S.method = S.cards[0] ? 'card:' + S.cards[0].id : 'transfer';
+    save(); render(); toast('Tarjeta eliminada', `${BRAND[c.brand].label} •••• ${c.last4}`);
   },
-  connect(id) {
-    S.sent[id] = !S.sent[id]; save(); render();
-    if (S.sent[id]) { const p = PEOPLE.find((x) => x.id === id); toast('Solicitud enviada a ' + p.name.split(' ')[0], 'Te avisamos cuando acepte', '#perfil'); }
-  },
-  premium() { sheet = { type: 'pay', kind: 'premium', method: S.method === 'cash' ? 'card' : S.method }; render(); },
+  setpm(id) { S.method = id; save(); render(); toast('Método predeterminado actualizado', pmShort(id)); },
   askreset() { sheet = { type: 'reset' }; render(); },
   reset() { try { localStorage.removeItem(KEY); } catch (e) {} S = fresh(); sheet = null; go('registro'); },
   close() { if (sheet && sheet.processing) return; sheet = null; render(); },
@@ -781,7 +886,54 @@ document.addEventListener('input', (ev) => {
     document.getElementById('evcount').textContent = c.n + (c.n === 1 ? ' evento' : ' eventos');
   }
 });
+function saveCard() {
+  const s = sheet; if (!s || s.type !== 'card') return;
+  const f = s.f; const num = f.num; const b = brandOf(num);
+  const mm = +f.exp.slice(0, 2), yy = +f.exp.slice(3, 5);
+  const now = new Date(); const cy = now.getFullYear() % 100, cm = now.getMonth() + 1;
+  let err = '';
+  if (b === 'card') err = 'Aceptamos Visa, Mastercard y American Express.';
+  else if (num.length !== (b === 'amex' ? 15 : 16) || !luhn(num)) err = 'Revisa el número de la tarjeta.';
+  else if (f.name.trim().length < 3) err = 'Escribe el nombre como aparece en la tarjeta.';
+  else if (!/^\d\d\/\d\d$/.test(f.exp) || mm < 1 || mm > 12) err = 'La fecha de vencimiento no es válida (MM/AA).';
+  else if (yy < cy || (yy === cy && mm < cm)) err = 'Esta tarjeta está vencida.';
+  else if (f.cvv.length !== (b === 'amex' ? 4 : 3)) err = b === 'amex' ? 'El CVV de American Express tiene 4 dígitos.' : 'El CVV tiene 3 dígitos (detrás de la tarjeta).';
+  if (err) { s.err = err; s.still = true; renderLayer(); return; }
+  const card = { id: 'c' + Date.now().toString(36), brand: b, last4: num.slice(-4), exp: f.exp, name: f.name.trim().toUpperCase(), test: num === TEST_OK || num === TEST_NO, decline: num === TEST_NO };
+  S.cards.push(card); S.method = 'card:' + card.id; save();
+  const label = `${BRAND[b].label} •••• ${card.last4}`;
+  sheet = s.back ? Object.assign({}, s.back, { method: 'card:' + card.id }) : null;
+  render(); toast('Tarjeta agregada', label);
+}
+document.addEventListener('submit', (ev) => { if (ev.target.id === 'cardform') { ev.preventDefault(); saveCard(); } });
+document.addEventListener('input', (ev) => {
+  if (!sheet || sheet.type !== 'card') return;
+  const t = ev.target, f = sheet.f;
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  if (t.id === 'f-num') {
+    const max = brandOf(t.value.replace(/\D/g, '')) === 'amex' ? 15 : 16;
+    f.num = t.value.replace(/\D/g, '').slice(0, max); t.value = fmtNum(f.num);
+    const b = brandOf(f.num);
+    set('cc-num', fmtNum(f.num) || '•••• •••• •••• ••••'); set('cc-brand', BRAND[b].txt);
+    const cv = document.getElementById('f-cvv'); if (cv) cv.placeholder = b === 'amex' ? '1234' : '123';
+  } else if (t.id === 'f-name') {
+    f.name = t.value.slice(0, 26); set('cc-name', f.name.toUpperCase() || 'NOMBRE APELLIDO');
+  } else if (t.id === 'f-exp') {
+    const d = t.value.replace(/\D/g, '').slice(0, 4);
+    f.exp = d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d; t.value = f.exp; set('cc-exp', f.exp || 'MM/AA');
+  } else if (t.id === 'f-cvv') {
+    f.cvv = t.value.replace(/\D/g, '').slice(0, 4); t.value = f.cvv;
+  }
+});
 document.addEventListener('change', (ev) => {
+  if (ev.target.id === 'proof' && ev.target.files && ev.target.files.length) {
+    const ref = ev.target.dataset.ref;
+    S.proofs[ref] = true;
+    S.payments.forEach((p) => { if (p.ref === ref) p.status = 'Comprobante en revisión'; });
+    save(); if (sheet) { sheet.still = true; renderLayer(); }
+    toast('Comprobante enviado', 'Te confirmamos en menos de 24 horas');
+    return;
+  }
   if (ev.target.name === 'paym' && sheet && sheet.type === 'pay' && !sheet.processing) {
     sheet.method = ev.target.value; sheet.still = true; renderLayer();
     const r = document.querySelector(`input[name=paym][value="${sheet.method}"]`); if (r) r.focus();

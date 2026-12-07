@@ -1,7 +1,7 @@
 // BookMeet: guarda la app en el celular para que abra aunque falle el wifi.
 // La página siempre se pide primero a internet (así las actualizaciones salen enseguida)
 // y solo se usa la copia guardada cuando no hay conexión.
-const CACHE = 'bookmeet-v3';
+const CACHE = 'bookmeet-v4';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
