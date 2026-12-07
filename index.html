@@ -205,6 +205,22 @@ nav.tabs{flex:none;display:flex;justify-content:space-around;align-items:center;
 .sheet p{text-align:center;color:var(--ink2);font-size:15px}
 .okc{width:84px;height:84px;border-radius:99px;background:var(--avo);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 10px #eef6e3;animation:popin .45s cubic-bezier(.2,.9,.3,1.5)}
 .ticket{align-self:stretch;display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-radius:16px;background:var(--soft);border:2px dashed #cfdad3}
+.paylist{align-self:stretch;display:flex;flex-direction:column;gap:10px;border:0;margin:0;padding:0}
+.paylist legend{font-weight:700;font-size:15px;margin-bottom:8px;padding:0}
+.pm{display:flex;align-items:center;gap:12px;padding:12px 14px;border:2px solid var(--line);border-radius:16px;cursor:pointer;text-align:left;transition:border-color .15s,background .15s}
+.pm:has(input:checked){border-color:var(--g);background:#f3faf6}
+.pm input{width:22px;height:22px;accent-color:var(--g);flex:none;margin:0}
+.pmi{flex:none;width:46px;height:32px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;letter-spacing:.5px}
+.pm b{display:block;font-size:15px}.pm .d{font-size:13px;color:var(--mut);line-height:1.3}
+.sum{align-self:stretch;display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:16px;background:var(--soft);font-size:14px}
+.sum .r{display:flex;justify-content:space-between;gap:12px}.sum .r span:last-child{white-space:nowrap}
+.sum .t{font-weight:800;font-size:16px;border-top:1px solid #dbe3de;padding-top:8px;margin-top:2px}
+.secure{display:flex;gap:6px;align-items:center;justify-content:center;font-size:12px;color:var(--mut);text-align:center}
+.spin{width:20px;height:20px;border-radius:99px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.still,.still .sheet{animation:none!important}
+.pmrow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid #eef2ef;width:100%;text-align:left;min-height:60px}
+.pmrow:last-child{border-bottom:0}
 @keyframes up{from{transform:translateY(100%)}to{transform:none}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes popin{from{transform:scale(.4)}to{transform:scale(1)}}
@@ -313,7 +329,20 @@ const DISC = 0.2; // descuento Premium en eventos (ajustable)
 
 /* ---------- estado ---------- */
 const KEY = 'bookmeet-demo-v1';
-const fresh = () => ({ name: '', genres: [], onboarded: false, enrolled: {}, joined: {}, sent: {}, fav: {}, premium: false, zone: 'todas', q: '' });
+const fresh = () => ({ name: '', genres: [], onboarded: false, enrolled: {}, joined: {}, sent: {}, fav: {}, premium: false, zone: 'todas', q: '', method: 'card', payments: [] });
+/* métodos de pago simulados: la app no pide ni guarda datos reales de tarjeta */
+const PM = {
+  card: { label: 'Visa •••• 4242', desc: 'Tarjeta de débito o crédito', premiumDesc: 'Se cobra sola cada mes', short: 'Visa •••• 4242' },
+  transfer: { label: 'Transferencia bancaria', desc: 'Te enviamos los datos por correo · confirmamos en 24 h', premiumDesc: 'Transfieres cada mes y subes el comprobante', short: 'Transferencia' },
+  cash: { label: 'Efectivo en el lugar', desc: 'Reservas ahora y pagas al llegar', short: 'Efectivo' }
+};
+const pmIcon = (m) => m === 'card'
+  ? `<span class="pmi" style="background:var(--g);color:#fff" aria-hidden="true">VISA</span>`
+  : m === 'transfer'
+    ? `<span class="pmi" style="background:#d9f3f6;color:#005f6b" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3 3 8h18z"/></svg></span>`
+    : `<span class="pmi" style="background:#eef6e3;color:#3d5f12" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span>`;
+const lockIc = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
+const today = () => { try { return new Date().toLocaleDateString('es-DO', { day: 'numeric', month: 'short' }); } catch (e) { return 'hoy'; } };
 let S = fresh();
 try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(fresh(), JSON.parse(raw), { q: '' }); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -558,6 +587,11 @@ function perfil() {
         ${S.premium ? `<div class="row" style="background:#fff;color:var(--ink);border-radius:16px;padding:12px 14px"><span class="tic" style="flex:none;width:34px;height:34px;border-radius:99px;background:var(--avo);display:flex;align-items:center;justify-content:center">${ic('check', 18, 2.8)}</span><div><b>¡Ya eres Premium!</b><div class="sm" style="color:var(--ink2)">Tus descuentos ya aparecen en la agenda.</div></div></div>`
           : `<button class="btn ban" data-act="premium">Hazte Premium</button>`}
       </div></div>
+    <div style="display:flex;flex-direction:column;gap:12px"><div class="between"><h2 class="h2">Métodos de pago</h2><button class="row sm" style="gap:4px;font-weight:700;min-height:44px;color:var(--g)" data-act="addcard">${ic('plus', 16, 2.4)} Agregar tarjeta</button></div>
+      <div class="diary">${['card', 'transfer', 'cash'].map((k) => `<button class="pmrow" data-act="setpm" data-id="${k}" aria-pressed="${S.method === k}">${pmIcon(k)}<span style="flex:1"><b style="display:block;font-size:15px">${PM[k].label}</b><span class="muted sm">${k === 'cash' ? 'Solo para encuentros y eventos' : PM[k].desc}</span></span>${S.method === k ? '<span class="tag t-green">Predeterminado</span>' : ''}</button>`).join('')}</div>
+      <span class="muted sm">Toca un método para usarlo por defecto. La tarjeta es de prueba: la demo no guarda datos reales.</span></div>
+    ${S.payments.length ? `<div style="display:flex;flex-direction:column;gap:12px"><h2 class="h2">Pagos recientes</h2>
+      <div class="diary">${S.payments.slice(0, 5).map((p) => `<div class="drow"><div style="flex:1"><b style="font-size:15px">${esc(p.what)}</b><div class="muted sm">${esc(p.when)} · ${p.method === 'free' ? 'Entrada libre' : PM[p.method].short}${p.method === 'transfer' ? ' · pendiente' : p.method === 'cash' ? ' · se paga en el lugar' : ''}</div></div><span class="price">${money(p.amount)}</span></div>`).join('')}</div></div>` : ''}
     <button class="reset" data-act="askreset">Reiniciar demo</button>
   </main>`;
 }
@@ -572,36 +606,58 @@ function tabs(r) {
 function sheetHTML() {
   if (!sheet) return '';
   let body = '';
-  if (sheet.type === 'ok') {
+  if (sheet.type === 'pay') {
+    const e = sheet.kind === 'event' ? evById(sheet.id) : null;
+    const opts = e ? ['card', 'transfer', 'cash'] : ['card', 'transfer'];
+    const m = opts.includes(sheet.method) ? sheet.method : 'card';
+    const total = e ? cost(e) : 250;
+    const disc = e && S.premium ? e.price - cost(e) : 0;
+    const label = sheet.processing
+      ? `<span class="spin" aria-hidden="true"></span> ${m === 'card' ? 'Procesando pago…' : 'Confirmando…'}`
+      : m === 'card' ? `${lockIc} Pagar ${money(total)}${e ? '' : '/mes'}`
+        : m === 'transfer' ? (e ? 'Reservar y pagar por transferencia' : 'Activar y pagar por transferencia')
+          : 'Reservar · pago en el lugar';
+    body = `<h2 id="sh-t" style="margin-top:4px">${e ? 'Confirma tu inscripción' : 'Hazte Premium'}</h2>
+      <div class="sum">
+        ${e ? `<div class="r"><span>${e.title.split(':')[0]} · 1 persona</span><span>RD$${e.price}</span></div>
+          ${disc ? `<div class="r" style="color:#3d5f12;font-weight:700"><span>Descuento Premium (${Math.round(DISC * 100)}%)</span><span>−RD$${disc}</span></div>` : ''}
+          ${e.snack ? `<div class="r muted"><span>Incluye refrigerio</span><span>${ic('check', 14, 3)}</span></div>` : ''}`
+        : `<div class="r"><span>BookMeet Premium · plan mensual</span><span>RD$250</span></div>
+          <div class="muted">Se renueva el día ${new Date().getDate()} de cada mes. Cancela cuando quieras.</div>`}
+        <div class="r t"><span>${e ? 'Total' : 'Total hoy'}</span><span style="color:var(--g)">${money(total)}</span></div>
+      </div>
+      <fieldset class="paylist"><legend>Método de pago</legend>
+        ${opts.map((k) => `<label class="pm"><input type="radio" name="paym" value="${k}" ${k === m ? 'checked' : ''} ${sheet.processing ? 'disabled' : ''}>${pmIcon(k)}<span style="flex:1"><b>${PM[k].label}</b><span class="d">${!e && PM[k].premiumDesc ? PM[k].premiumDesc : PM[k].desc}</span></span></label>`).join('')}
+      </fieldset>
+      <button class="btn" data-act="pay" ${sheet.processing ? 'disabled style="background:var(--g);color:#fff"' : ''}>${label}</button>
+      <button class="btn light" data-act="close" ${sheet.processing ? 'disabled style="background:transparent"' : ''}>Cancelar</button>
+      <p class="secure">${lockIc} Pago seguro · Prototipo: no se realiza ningún cobro</p>`;
+  } else if (sheet.type === 'ok') {
     const e = evById(sheet.id);
+    const m = sheet.method || S.enrolled[e.id];
     const code = `BM-${e.day}${e.mon}-${initials().replace('Ú', 'U')}`;
+    const how = m === 'card' ? `Pagado con ${PM.card.short}` : m === 'transfer' ? 'Pago pendiente · transferencia' : m === 'cash' ? 'Pagas al llegar · efectivo' : 'Entrada libre';
+    const extra = m === 'transfer' ? ' Te enviamos los datos para la transferencia; tu cupo queda reservado 24 horas.' : m === 'cash' ? ` Lleva ${money(cost(e))} en efectivo para pagar en la entrada.` : '';
     body = `<div class="okc">${ic('check', 44, 2.6)}</div>
       <h2 id="sh-t">¡Listo, estás inscrito!</h2>
-      <p>Te esperamos el ${e.date.toLowerCase()} a las ${e.time.split(' a ')[0]} en ${e.place}, ${e.area.split(',')[0]}. Te enviamos los detalles a tu correo.</p>
-      <div class="ticket"><div><span class="muted sm">Tu entrada · ${code}</span><div style="font-weight:700">${e.title.split(':')[0]} · 1 persona</div></div><span class="price">${money(cost(e))}</span></div>
+      <p>Te esperamos el ${e.date.toLowerCase()} a las ${e.time.split(' a ')[0]} en ${e.place}, ${e.area.split(',')[0]}.${extra || ' Te enviamos los detalles a tu correo.'}</p>
+      <div class="ticket"><div><span class="muted sm">Tu entrada · ${code}</span><div style="font-weight:700">${e.title.split(':')[0]} · 1 persona</div><span class="sm" style="color:${m === 'card' || m === 'free' ? '#3d5f12' : '#8a4b00'};font-weight:700">${how}</span></div><span class="price">${money(cost(e))}</span></div>
       <a class="btn" href="#clubes" data-act="closego">Explorar clubes de lectura</a>
       <button class="btn light" data-act="close">Seguir explorando</button>`;
-  } else if (sheet.type === 'premium') {
-    body = `<div class="okc" style="background:var(--ban);box-shadow:0 0 0 10px #fff9c4">${crown(44)}</div>
-      <h2 id="sh-t">Hazte Premium</h2>
-      <p>RD$250 al mes. Descuentos en eventos, actividades virtuales, acceso prioritario a encuentros con autores y clubes exclusivos. Cancela cuando quieras.</p>
-      <div class="ticket"><div><span class="muted sm">Plan mensual</span><div style="font-weight:700">BookMeet Premium</div></div><span class="price">RD$250/mes</span></div>
-      <button class="btn" data-act="confirmpremium">Confirmar · RD$250/mes</button>
-      <button class="btn light" data-act="close">Ahora no</button>
-      <p class="sm muted">Prototipo de demostración: no se realiza ningún cobro.</p>`;
   } else if (sheet.type === 'welcome') {
     body = `<div class="okc" style="background:var(--ban);box-shadow:0 0 0 10px #fff9c4">${crown(44)}</div>
       <h2 id="sh-t">¡Bienvenid@ a Premium!</h2>
       <p>Ya tienes ${Math.round(DISC * 100)}% de descuento en los eventos y se desbloqueó el Círculo de Autoras Dominicanas.</p>
+      <p class="sm">${sheet.method === 'transfer' ? 'Te enviamos por correo los datos para la transferencia de cada mes.' : `Se cobrarán RD$250 a tu ${PM.card.short} cada mes.`}</p>
       <a class="btn" href="#inicio" data-act="closego">Ver la agenda con descuento</a>
       <button class="btn light" data-act="close">Cerrar</button>`;
   } else if (sheet.type === 'reset') {
     body = `<h2 id="sh-t" style="margin-top:8px">¿Reiniciar la demo?</h2>
-      <p>Se borran tu nombre, géneros, inscripciones, clubes, conexiones y el plan Premium de este celular, y vuelves al registro.</p>
+      <p>Se borran tu nombre, géneros, inscripciones, pagos, clubes, conexiones y el plan Premium de este celular, y vuelves al registro.</p>
       <button class="btn" data-act="reset">Sí, reiniciar</button>
       <button class="btn light" data-act="close">Cancelar</button>`;
   }
-  return `<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t"><span class="grab" aria-hidden="true"></span>${body}</div></div>`;
+  return `<div class="scrim ${sheet.still ? 'still' : ''}" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t"><span class="grab" aria-hidden="true"></span>${body}</div></div>`;
 }
 let toastTimer;
 function toast(title, sub, href) {
@@ -652,6 +708,7 @@ function render() {
   document.title = 'BookMeet';
   lastRoute = r;
 }
+const renderLayer = () => { document.getElementById('layer').innerHTML = sheetHTML(); };
 const go = (h) => { if (location.hash.slice(1) === h) render(); else location.hash = h; };
 
 const act = {
@@ -661,7 +718,35 @@ const act = {
   clearq() { S.q = ''; S.zone = 'todas'; save(); render(); },
   back() { if (history.length > 1 && lastRoute.startsWith('evento-')) history.back(); else go('inicio'); },
   fav(id) { S.fav[id] = !S.fav[id]; save(); render(); if (S.fav[id]) toast('Guardado en favoritos', 'Te avisamos si quedan pocos cupos.'); },
-  enroll(id) { S.enrolled[id] = true; save(); sheet = { type: 'ok', id }; render(); confetti(); },
+  enroll(id) {
+    const e = evById(id);
+    if (e.price === 0) { S.enrolled[id] = 'free'; S.payments.unshift({ what: e.title, amount: 0, method: 'free', when: today() }); save(); sheet = { type: 'ok', id, method: 'free' }; render(); confetti(); return; }
+    sheet = { type: 'pay', kind: 'event', id, method: S.method }; render();
+  },
+  pay() {
+    const s = sheet;
+    if (!s || s.processing) return;
+    const opts = s.kind === 'event' ? ['card', 'transfer', 'cash'] : ['card', 'transfer'];
+    s.method = opts.includes(s.method) ? s.method : 'card';
+    s.processing = true; s.still = true; renderLayer();
+    setTimeout(() => {
+      const m = s.method;
+      S.method = m;
+      if (s.kind === 'event') {
+        const e = evById(s.id);
+        S.enrolled[s.id] = m;
+        S.payments.unshift({ what: e.title.split(':')[0], amount: cost(e), method: m, when: today() });
+        sheet = { type: 'ok', id: s.id, method: m };
+      } else {
+        S.premium = true;
+        S.payments.unshift({ what: 'BookMeet Premium · mensual', amount: 250, method: m, when: today() });
+        sheet = { type: 'welcome', method: m };
+      }
+      save(); render(); confetti();
+    }, 1400);
+  },
+  setpm(id) { S.method = id; save(); render(); toast('Método predeterminado actualizado', PM[id].label); },
+  addcard() { toast('En la demo usamos una tarjeta de prueba', 'En la app real se agregaría con la pasarela de pago'); },
   join(id) {
     S.joined[id] = !S.joined[id]; save(); render();
     if (S.joined[id]) { const c = CLUBS.find((x) => x.id === id); toast('¡Te uniste a ' + c.name + '!', 'Conoce lectores con tus mismos gustos', '#lectores'); }
@@ -670,13 +755,12 @@ const act = {
     S.sent[id] = !S.sent[id]; save(); render();
     if (S.sent[id]) { const p = PEOPLE.find((x) => x.id === id); toast('Solicitud enviada a ' + p.name.split(' ')[0], 'Te avisamos cuando acepte', '#perfil'); }
   },
-  premium() { sheet = { type: 'premium' }; render(); },
-  confirmpremium() { S.premium = true; save(); sheet = { type: 'welcome' }; render(); confetti(); },
+  premium() { sheet = { type: 'pay', kind: 'premium', method: S.method === 'cash' ? 'card' : S.method }; render(); },
   askreset() { sheet = { type: 'reset' }; render(); },
   reset() { try { localStorage.removeItem(KEY); } catch (e) {} S = fresh(); sheet = null; go('registro'); },
-  close() { sheet = null; render(); },
+  close() { if (sheet && sheet.processing) return; sheet = null; render(); },
   closego() { sheet = null; },
-  scrim(id, ev) { if (ev.target.classList.contains('scrim')) { sheet = null; render(); } }
+  scrim(id, ev) { if (ev.target.classList.contains('scrim') && !(sheet && sheet.processing)) { sheet = null; render(); } }
 };
 
 document.addEventListener('click', (ev) => {
@@ -697,7 +781,13 @@ document.addEventListener('input', (ev) => {
     document.getElementById('evcount').textContent = c.n + (c.n === 1 ? ' evento' : ' eventos');
   }
 });
-document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && sheet) { sheet = null; render(); } });
+document.addEventListener('change', (ev) => {
+  if (ev.target.name === 'paym' && sheet && sheet.type === 'pay' && !sheet.processing) {
+    sheet.method = ev.target.value; sheet.still = true; renderLayer();
+    const r = document.querySelector(`input[name=paym][value="${sheet.method}"]`); if (r) r.focus();
+  }
+});
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && sheet && !sheet.processing) { sheet = null; render(); } });
 window.addEventListener('hashchange', () => { sheet = null; clearTimeout(toastTimer); document.getElementById('toast').innerHTML = ''; render(); });
 
 render();
